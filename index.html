@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>數位憑證皮夾 - 測試頁面</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+          "Microsoft JhengHei", sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 20px;
+      }
+
+      .container {
+        max-width: 800px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        overflow: hidden;
+      }
+
+      .header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 30px;
+        text-align: center;
+      }
+
+      .header h1 {
+        font-size: 28px;
+        margin-bottom: 10px;
+      }
+
+      .header p {
+        opacity: 0.9;
+        font-size: 14px;
+      }
+
+      .content {
+        padding: 30px;
+      }
+
+      .section {
+        margin-bottom: 30px;
+        padding: 20px;
+        background: #f8f9fa;
+        border-radius: 10px;
+        border-left: 4px solid #667eea;
+      }
+
+      .section h2 {
+        color: #333;
+        margin-bottom: 15px;
+        font-size: 20px;
+      }
+
+      .form-group {
+        margin-bottom: 15px;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 5px;
+        color: #555;
+        font-weight: 500;
+      }
+
+      input,
+      select,
+      textarea {
+        width: 100%;
+        padding: 10px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 14px;
+        transition: border-color 0.3s;
+      }
+
+      input:focus,
+      select:focus,
+      textarea:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      button {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 12px 30px;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.2s, box-shadow 0.2s;
+      }
+
+      button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+      }
+
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .qrcode-container {
+        text-align: center;
+        padding: 20px;
+        background: white;
+        border-radius: 10px;
+        margin-top: 20px;
+      }
+
+      .qrcode-container img {
+        max-width: 300px;
+        border: 2px solid #e0e0e0;
+        border-radius: 10px;
+      }
+
+      .result {
+        margin-top: 15px;
+        padding: 15px;
+        border-radius: 8px;
+        font-size: 14px;
+      }
+
+      .result.success {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+      }
+
+      .result.error {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+      }
+
+      .result.info {
+        background: #d1ecf1;
+        color: #0c5460;
+        border: 1px solid #bee5eb;
+      }
+
+      .step-indicator {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 30px;
+        padding: 0 20px;
+      }
+
+      .step {
+        flex: 1;
+        text-align: center;
+        padding: 10px;
+        position: relative;
+      }
+
+      .step::after {
+        content: "";
+        position: absolute;
+        top: 20px;
+        right: -50%;
+        width: 100%;
+        height: 2px;
+        background: #e0e0e0;
+        z-index: -1;
+      }
+
+      .step:last-child::after {
+        display: none;
+      }
+
+      .step.active {
+        color: #667eea;
+        font-weight: 600;
+      }
+
+      .step.completed {
+        color: #28a745;
+      }
+
+      .step-number {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #e0e0e0;
+        color: white;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 5px;
+        font-weight: 600;
+      }
+
+      .step.active .step-number {
+        background: #667eea;
+      }
+
+      .step.completed .step-number {
+        background: #28a745;
+      }
+
+      pre {
+        background: #f4f4f4;
+        padding: 15px;
+        border-radius: 8px;
+        overflow-x: auto;
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>🎫 數位憑證皮夾測試</h1>
+        <p>發行憑證 → 掃描領取 → 驗證憑證</p>
+      </div>
+
+      <div class="content">
+        <!-- 步驟指示器 -->
+        <div class="step-indicator">
+          <div class="step active" id="step1">
+            <div class="step-number">1</div>
+            <div>發行憑證</div>
+          </div>
+          <div class="step" id="step2">
+            <div class="step-number">2</div>
+            <div>掃描領取</div>
+          </div>
+          <div class="step" id="step3">
+            <div class="step-number">3</div>
+            <div>查詢狀態</div>
+          </div>
+          <div class="step" id="step4">
+            <div class="step-number">4</div>
+            <div>產生驗證</div>
+          </div>
+          <div class="step" id="step5">
+            <div class="step-number">5</div>
+            <div>掃描驗證</div>
+          </div>
+        </div>
+
+        <!-- 步驟 1: 發行憑證 -->
+        <div class="section" id="section-issue">
+          <h2>📝 步驟 1：發行憑證</h2>
+
+          <div class="form-group">
+            <label>憑證類型</label>
+            <select id="credentialType">
+              <option value="elderly">敬老愛心卡</option>
+              <option value="student">學生證</option>
+              <option value="disability">身心障礙證明</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>UID</label>
+            <input
+              type="text"
+              id="uid"
+              value="elderlyCard001"
+              placeholder="只能用大小寫字母和數字"
+            />
+          </div>
+
+          <div class="form-group">
+            <label>發行商</label>
+            <input
+              type="text"
+              id="issuer"
+              value="oentw"
+              placeholder="只能用大小寫字母和數字"
+            />
+          </div>
+
+          <div class="form-group">
+            <label>憑證類型名稱 (type)</label>
+            <input
+              type="text"
+              id="type"
+              value="敬老愛心卡"
+              placeholder="可用中英文數字和_"
+            />
+          </div>
+
+          <div class="form-group">
+            <label>版本</label>
+            <input
+              type="text"
+              id="version"
+              value="v1"
+              placeholder="只能用大小寫字母和數字"
+            />
+          </div>
+
+          <div class="form-group">
+            <label>資料同步網址</label>
+            <input
+              type="text"
+              id="dataSyncUrl"
+              value="https://oen.tw/elderly"
+              placeholder="必須是網址格式"
+            />
+          </div>
+
+          <!-- 額外欄位預覽 -->
+          <div class="form-group">
+            <label>📋 額外欄位 (extraFields) - 僅儲存，不傳給外部 API</label>
+            <div
+              id="extraFieldsPreview"
+              style="
+                background: #f8f9fa;
+                padding: 15px;
+                border-radius: 8px;
+                border: 2px dashed #667eea;
+                font-size: 13px;
+                line-height: 1.6;
+              "
+            >
+              <strong>敬老愛心卡額外資料：</strong><br />
+              • 持卡人姓名: 王小明<br />
+              • 身分證字號: A123456789<br />
+              • 出生日期: 1960-01-01<br />
+              • 卡號: ELD-2024-001<br />
+              • 發卡日期: 2024-01-01<br />
+              • 到期日期: 2029-12-31
+            </div>
+          </div>
+
+          <button onclick="issueCredential()">🚀 發行憑證</button>
+
+          <div id="issueResult"></div>
+          <div
+            id="qrcodeIssue"
+            class="qrcode-container"
+            style="display: none"
+          ></div>
+        </div>
+
+        <!-- 步驟 2: 掃描領取 -->
+        <div class="section" id="section-claim" style="display: none">
+          <h2>📱 步驟 2：掃描 QR Code 領取憑證</h2>
+          <p class="result info">
+            請使用數位憑證皮夾 APP 掃描上方的 QR Code，完成後點擊下一步
+          </p>
+          <button onclick="checkCredentialStatus()">
+            ✓ 我已掃描，查詢狀態
+          </button>
+        </div>
+
+        <!-- 步驟 3: 查詢狀態 -->
+        <div class="section" id="section-status" style="display: none">
+          <h2>🔍 步驟 3：查詢憑證狀態</h2>
+          <div id="statusResult"></div>
+          <button onclick="createVerification()" style="margin-top: 15px">
+            ➡️ 繼續驗證流程
+          </button>
+        </div>
+
+        <!-- 步驟 4: 產生驗證 QR Code -->
+        <div class="section" id="section-verify" style="display: none">
+          <h2>🔐 步驟 4：產生驗證 QR Code</h2>
+          <div id="verifyResult"></div>
+          <div
+            id="qrcodeVerify"
+            class="qrcode-container"
+            style="display: none"
+          ></div>
+        </div>
+
+        <!-- 步驟 5: 掃描驗證 -->
+        <div class="section" id="section-verify-scan" style="display: none">
+          <h2>📱 步驟 5：掃描驗證 QR Code</h2>
+          <p class="result info">
+            請使用數位憑證皮夾 APP 掃描上方的 QR Code 進行驗證，完成後點擊查詢
+          </p>
+          <button onclick="checkVerificationResult()">
+            ✓ 我已掃描，查詢結果
+          </button>
+          <div id="verifyStatusResult"></div>
+        </div>
+      </div>
+    </div>
+
+    <script src="MockData.js"></script>
+    <script src="App.js"></script>
+  </body>
+</html>
