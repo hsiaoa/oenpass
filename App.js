@@ -1,11 +1,17 @@
-/* eslint-disable no-restricted-globals */
 /* eslint-env browser */
-/* global MockDataGenerator */
+/* global MockDataGenerator, DOMPurify */
 
 // API 設定
-const API_URL = 'API_URL';
-const BEARER_TOKEN = 'API_TOKEN';
-const VC_UID = 'VC_UID';
+// 優先使用 config.js 的設定，如果不存在則使用預設值
+const API_URL = (typeof window !== 'undefined' && window.APP_CONFIG) 
+  ? window.APP_CONFIG.API_URL 
+  : 'API_URL';
+const BEARER_TOKEN = (typeof window !== 'undefined' && window.APP_CONFIG) 
+  ? window.APP_CONFIG.BEARER_TOKEN 
+  : 'API_TOKEN';
+const VC_UID = (typeof window !== 'undefined' && window.APP_CONFIG) 
+  ? window.APP_CONFIG.VC_UID 
+  : 'VC_UID';
 
 // 全域變數f
 let currentTransactionId = null;
@@ -41,23 +47,116 @@ async function callAPI(url, options = {}) {
   }
 }
 
-// 顯示結果
+
+
+// 顯示結果（使用安全的 DOM 操作，避免 innerHTML XSS）
 function showResult(elementId, message, type = 'info') {
   const element = document.getElementById(elementId);
-  element.innerHTML = `<div class="result ${type}">${message}</div>`;
+  
+  // 驗證 type 參數（防止 XSS）
+  const allowedTypes = ['info', 'success', 'error'];
+  const safeType = allowedTypes.includes(type) ? type : 'info';
+  
+  // 清空現有內容
+  element.textContent = '';
+  
+  // 使用 DOM API 安全地建立元素
+  const resultDiv = document.createElement('div');
+  resultDiv.className = `result ${safeType}`;
+  
+  // 如果 DOMPurify 可用，使用它來清理 HTML
+  if (typeof DOMPurify !== 'undefined') {
+    resultDiv.innerHTML = DOMPurify.sanitize(message, {
+      ALLOWED_TAGS: ['strong', 'br', 'pre', 'p', 'div'],
+      ALLOWED_ATTR: ['style', 'class']
+    });
+  } else {
+    // 降級方案：只使用純文字
+    resultDiv.textContent = message.replace(/<[^>]*>/g, '');
+  }
+  
+  element.appendChild(resultDiv);
   element.style.display = 'block';
 }
 
-// 顯示 QR Code
+// 驗證 URL 是否安全（移除 data: 協議以提升安全性）
+function isSafeUrl(url) {
+  try {
+    const parsed = new URL(url);
+    // 只允許 http 和 https 協議
+    return ['http:', 'https:'].includes(parsed.protocol);
+  } catch {
+    return false;
+  }
+}
+
+// 驗證 data URI 是否為安全的圖片格式
+function isSafeDataUrl(url) {
+  if (!url || typeof url !== 'string') {
+    return false;
+  }
+  // 只允許 base64 編碼的圖片
+  return /^data:image\/(png|jpeg|jpg|gif|webp);base64,/.test(url);
+}
+
+// 顯示 QR Code（使用安全的 DOM API，完全避免 innerHTML）
 function showQRCode(elementId, qrCodeData, deepLink) {
   const element = document.getElementById(elementId);
-  element.innerHTML = `
-    <h3>📱 請掃描此 QR Code</h3>
-    <img src="${qrCodeData}" alt="QR Code">
-    <p style="margin-top: 15px; font-size: 14px; color: #666;">
-      或點擊 <a href="${deepLink}" target="_blank" style="color: #667eea;">Deep Link</a> 開啟 APP
-    </p>
-  `;
+  
+  // 驗證 URL 安全性（防止 XSS）
+  // 允許 http/https URL 或安全的 data URI（base64 圖片）
+  let safeQrCodeData = '';
+  if (isSafeUrl(qrCodeData)) {
+    safeQrCodeData = qrCodeData;
+  } else if (isSafeDataUrl(qrCodeData)) {
+    safeQrCodeData = qrCodeData;
+  }
+  
+  // Deep Link 只允許 http/https
+  const safeDeepLink = isSafeUrl(deepLink) ? deepLink : '#';
+  
+  // 清空現有內容
+  element.textContent = '';
+  
+  // 使用 DOM API 安全地建立元素（避免 XSS）
+  const title = document.createElement('h3');
+  title.textContent = '📱 請掃描此 QR Code';
+  
+  const img = document.createElement('img');
+  img.src = safeQrCodeData;
+  img.alt = 'QR Code';
+  // 加入錯誤處理
+  img.onerror = function handleImageError() {
+    this.style.display = 'none';
+    const errorMsg = document.createElement('p');
+    errorMsg.textContent = '⚠️ QR Code 載入失敗';
+    errorMsg.style.color = '#dc3545';
+    this.parentNode.insertBefore(errorMsg, this.nextSibling);
+  };
+  
+  const paragraph = document.createElement('p');
+  paragraph.style.marginTop = '15px';
+  paragraph.style.fontSize = '14px';
+  paragraph.style.color = '#666';
+  
+  const text = document.createTextNode('或點擊 ');
+  
+  const link = document.createElement('a');
+  link.href = safeDeepLink;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.style.color = '#667eea';
+  link.textContent = 'Deep Link';
+  
+  const text2 = document.createTextNode(' 開啟 APP');
+  
+  paragraph.appendChild(text);
+  paragraph.appendChild(link);
+  paragraph.appendChild(text2);
+  
+  element.appendChild(title);
+  element.appendChild(img);
+  element.appendChild(paragraph);
   element.style.display = 'block';
 }
 
@@ -75,11 +174,28 @@ function updateStep(stepNumber) {
   }
 }
 
-// 產生 UUID v4
+// 產生 UUID v4 (使用安全的隨機數產生器)
 function generateUUID() {
+  // 優先使用瀏覽器原生的 crypto.randomUUID()
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  
+  // 降級方案：使用 crypto.getRandomValues()
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+      const array = new Uint8Array(1);
+      crypto.getRandomValues(array);
+      const r = array[0] % 16;
+      const v = c === 'x' ? r : ((r & 0x3) | 0x8);
+      return v.toString(16);
+    });
+  }
+  
+  // 最後降級方案（僅用於不支援 crypto 的舊瀏覽器）
+  console.warn('使用不安全的隨機數產生器，建議升級瀏覽器');
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
     const r = Math.floor(Math.random() * 16);
-    // eslint-disable-next-line no-bitwise
     const v = c === 'x' ? r : ((r & 0x3) | 0x8);
     return v.toString(16);
   });
@@ -169,7 +285,6 @@ window.issueCredential = async function issueCredential() {
 // 步驟 2: 查詢憑證狀態
 window.checkCredentialStatus = async function checkCredentialStatus() {
   if (!currentTransactionId) {
-    // eslint-disable-next-line no-alert
     alert('請先發行憑證');
     return;
   }
@@ -223,18 +338,25 @@ window.createVerification = async function createVerification() {
   const transactionId = generateUUID();
   currentVerificationId = transactionId;
 
-  // eslint-disable-next-line no-alert
   const refInput = prompt('請輸入驗證服務代碼 (ref)\n\n請到沙盒系統建立 VP 範本並取得 ref:', '0002301518_oen');
 
   if (!refInput) {
     button.disabled = false;
     button.textContent = '➡️ 繼續驗證流程';
-    // eslint-disable-next-line no-alert
     alert('請輸入驗證服務代碼 (ref)');
     return;
   }
 
+  // 驗證和清理輸入（防止注入攻擊）
   const ref = refInput.trim();
+  
+  // 驗證 ref 格式（只允許字母、數字、底線和連字號）
+  if (!/^[a-zA-Z0-9_-]+$/.test(ref)) {
+    button.disabled = false;
+    button.textContent = '➡️ 繼續驗證流程';
+    alert('驗證服務代碼格式不正確，只能包含字母、數字、底線和連字號');
+    return;
+  }
 
   const result = await callAPI(
     `${API_URL}/digital-wallet/verifier/verifications/qrcode?ref=${encodeURIComponent(ref)}&transactionId=${encodeURIComponent(transactionId)}`,
@@ -267,7 +389,6 @@ window.createVerification = async function createVerification() {
 // 步驟 4: 查詢驗證結果
 window.checkVerificationResult = async function checkVerificationResult() {
   if (!currentVerificationId) {
-    // eslint-disable-next-line no-alert
     alert('請先產生驗證 QR Code');
     return;
   }
@@ -316,6 +437,16 @@ window.checkVerificationResult = async function checkVerificationResult() {
 // 憑證類型切換時更新預設值
 document.getElementById('credentialType').addEventListener('change', function handleCredentialTypeChange() {
   const type = this.value;
+  
+  // 定義允許的憑證類型（防止 Object Injection）
+  const allowedTypes = ['elderly', 'student', 'disability'];
+  
+  // 驗證憑證類型
+  if (!allowedTypes.includes(type)) {
+    console.error('無效的憑證類型:', type);
+    return;
+  }
+  
   const defaults = {
     elderly: {
       uid: 'elderlyCard001',
@@ -340,7 +471,18 @@ document.getElementById('credentialType').addEventListener('change', function ha
     },
   };
 
-  const values = defaults[type];
+  const defaultsMap = new Map([
+    ['elderly', defaults.elderly],
+    ['student', defaults.student],
+    ['disability', defaults.disability]
+  ]);
+  
+  const values = defaultsMap.get(type);
+  
+  if (!values) {
+    console.error('找不到對應的憑證類型設定:', type);
+    return;
+  }
   document.getElementById('uid').value = values.uid;
   document.getElementById('issuer').value = values.issuer;
   document.getElementById('type').value = values.type;

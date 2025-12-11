@@ -1,0 +1,40 @@
+{
+  "name": "oenpass",
+  "version": "1.0.0",
+  "main": "App.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "lint": "eslint App.js MockData.js",
+    "lint:fix": "eslint App.js MockData.js --fix",
+    "security:audit": "npm audit",
+    "security:audit:fix": "npm audit fix",
+    "security:check": "npm run lint && npm audit",
+    "security:snyk:code": "npx snyk code test",
+    "security:snyk:deps": "npx snyk test",
+    "security:snyk:code:json": "npx snyk code test --json > reports/snyk-code-report.json",
+    "security:snyk:deps:json": "npx snyk test --json > reports/snyk-deps-report.json",
+    "security:snyk:monitor": "npx snyk monitor",
+    "security:full": "./security-check.sh && ./snyk-full-scan.sh",
+    "start": "python3 -m http.server 8000"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hsiaoa/oenpass.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/hsiaoa/oenpass/issues"
+  },
+  "homepage": "https://github.com/hsiaoa/oenpass#readme",
+  "devDependencies": {
+    "eslint": "^9.39.1",
+    "eslint-plugin-security": "^3.0.1",
+    "snyk": "^1.1301.0"
+  },
+  "dependencies": {
+    "dompurify": "^3.3.0"
+  }
+}

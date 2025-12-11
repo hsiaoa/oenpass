@@ -223,6 +223,12 @@
     </style>
   </head>
   <body>
+    <!-- 載入 DOMPurify（防止 XSS） -->
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.6/dist/purify.min.js"></script>
+    
+    <!-- 載入配置檔案（如果存在） -->
+    <script src="config.js" onerror="console.warn('config.js 未找到，使用預設配置')"></script>
+    
     <div class="container">
       <div class="header">
         <h1>🎫 數位憑證皮夾測試</h1>
