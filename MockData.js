@@ -40,11 +40,24 @@ const testDisabilityTypes = [
 const testDisabilityLevels = ['輕度', '中度', '重度', '極重度'];
 
 /**
+ * 安全的隨機數生成器（使用 Crypto API）
+ */
+function getSecureRandomInt(max) {
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    const array = new Uint32Array(1);
+    crypto.getRandomValues(array);
+    return array[0] % max;
+  }
+
+  return Date.now();
+  }
+
+/**
  * 產生隨機測試用身分證字號（明顯的測試格式）
  * 格式：T + 8位數字（T 代表 Test）
  */
 function generateTestIdNumber() {
-  const numbers = Math.floor(Math.random() * 100000000)
+  const numbers = getSecureRandomInt(100000000)
     .toString()
     .padStart(8, '0');
   return `T${numbers}`;
@@ -55,7 +68,7 @@ function generateTestIdNumber() {
  * 格式：TEST + 4位數字
  */
 function generateTestStudentId() {
-  const numbers = Math.floor(Math.random() * 10000)
+  const numbers = getSecureRandomInt(10000)
     .toString()
     .padStart(4, '0');
   return `TEST${numbers}`;
@@ -67,7 +80,7 @@ function generateTestStudentId() {
  */
 function generateTestCardNumber(prefix) {
   const year = new Date().getFullYear();
-  const numbers = Math.floor(Math.random() * 1000)
+  const numbers = getSecureRandomInt(1000)
     .toString()
     .padStart(3, '0');
   return `${prefix}-${year}-${numbers}`;
@@ -77,9 +90,9 @@ function generateTestCardNumber(prefix) {
  * 產生隨機日期（過去 60 年內）
  */
 function generateRandomBirthDate() {
-  const year = new Date().getFullYear() - Math.floor(Math.random() * 60) - 20;
-  const month = Math.floor(Math.random() * 12) + 1;
-  const day = Math.floor(Math.random() * 28) + 1;
+  const year = new Date().getFullYear() - getSecureRandomInt(60) - 20;
+  const month = getSecureRandomInt(12) + 1;
+  const day = getSecureRandomInt(28) + 1;
   return `${year}-${month.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
 }
 
@@ -88,7 +101,7 @@ function generateRandomBirthDate() {
  */
 function generateRandomEnrollYear() {
   const currentYear = new Date().getFullYear();
-  return (currentYear - Math.floor(Math.random() * 5)).toString();
+  return (currentYear - getSecureRandomInt(5)).toString();
 }
 
 /**
@@ -96,15 +109,15 @@ function generateRandomEnrollYear() {
  */
 function generateRandomGrade() {
   const grades = ['大一', '大二', '大三', '大四', '研一', '研二'];
-  return grades[Math.floor(Math.random() * grades.length)];
+  return grades[getSecureRandomInt(grades.length)];
 }
 
 /**
  * 產生隨機測試用姓名
  */
 function generateTestName() {
-  const lastName = testLastNames[Math.floor(Math.random() * testLastNames.length)];
-  const firstName = testFirstNames[Math.floor(Math.random() * testFirstNames.length)];
+  const lastName = testLastNames[getSecureRandomInt(testLastNames.length)];
+  const firstName = testFirstNames[getSecureRandomInt(testFirstNames.length)];
   return `${lastName}${firstName}`;
 }
 
@@ -129,8 +142,8 @@ function generateStudentCardData() {
   return {
     studentName: generateTestName(),
     studentId: generateTestStudentId(),
-    school: testSchools[Math.floor(Math.random() * testSchools.length)],
-    department: testDepartments[Math.floor(Math.random() * testDepartments.length)],
+    school: testSchools[getSecureRandomInt(testSchools.length)],
+    department: testDepartments[getSecureRandomInt(testDepartments.length)],
     grade: generateRandomGrade(),
     enrollYear: generateRandomEnrollYear(),
   };
@@ -143,8 +156,8 @@ function generateDisabilityCardData() {
   return {
     holderName: generateTestName(),
     idNumber: generateTestIdNumber(),
-    disabilityLevel: testDisabilityLevels[Math.floor(Math.random() * testDisabilityLevels.length)],
-    disabilityType: testDisabilityTypes[Math.floor(Math.random() * testDisabilityTypes.length)],
+    disabilityLevel: testDisabilityLevels[getSecureRandomInt(testDisabilityLevels.length)],
+    disabilityType: testDisabilityTypes[getSecureRandomInt(testDisabilityTypes.length)],
     issueDate: '2024-01-01',
     expiryDate: '2029-12-31',
   };
